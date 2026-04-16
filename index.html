@@ -3,14 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Biology@RI - DNA Erosion</title>
+    <title>DNA End-Replication - Biology@RI</title>
     <style>
+        :root {
+            --bg: #ffffff;
+            --parent: #000000;
+            --daughter: #007AFF;
+            --primer: #FF3B30;
+            --ref: #bbbbbb;
+            --label: #8e8e93;
+        }
+
         body {
             font-family: Arial, sans-serif;
-            background-color: white;
-            color: black;
+            background: var(--bg);
+            color: #000;
             margin: 0;
-            padding: 5px;
+            padding: 10px;
             height: 100vh;
             display: flex;
             flex-direction: column;
@@ -18,117 +27,126 @@
             box-sizing: border-box;
         }
 
-        /* Header Section */
-        header { text-align: center; margin-bottom: 2px; }
-        .h1 { font-size: 24px; font-weight: bold; margin: 0; }
-        .h2 { font-size: 14px; margin: 0; }
-        .h3 { font-size: 11px; color: #aaa; margin: 0; }
+        /* Heading */
+        header { text-align: center; margin-bottom: 5px; }
+        .h1 { font-size: 24px; font-weight: bold; margin: 0; line-height: 1.1; }
+        .h2 { font-size: 14px; margin: 2px 0; font-weight: normal; }
+        .h3 { font-size: 10px; color: var(--label); margin: 0; }
 
-        /* Simulation Viewport */
+        /* Simulation Canvas */
         #viewport {
             flex-grow: 1;
             position: relative;
             margin: 5px 0;
+            padding: 0 57px; /* 1.5cm inside margin approx */
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
-            padding: 0 10px;
         }
 
-        /* Dotted Lines shifted 1.5cm (approx 57px) inside */
+        /* Dotted Spatial References */
         .guide {
             position: absolute;
             top: 0;
             bottom: 0;
-            border-left: 2px dotted #bbb;
+            border-left: 2px dotted var(--ref);
             z-index: 1;
         }
         .g-left { left: 57px; }
         .g-right { right: 57px; }
 
-        /* Container for Rounds */
-        .round-box {
+        /* DNA Rows */
+        .round-container {
+            margin-bottom: 30px; /* 1cm gap approx */
             display: flex;
             flex-direction: column;
-            gap: 2px;
-            margin-bottom: 30px; /* Approx 1cm space between rounds */
+            gap: 4px;
             z-index: 2;
         }
 
-        .molecule { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px;}
-
+        .molecule { display: flex; flex-direction: column; gap: 2px; }
+        
         .strand-row {
             display: flex;
             align-items: center;
-            height: 8px;
+            height: 6px;
             position: relative;
+            width: 100%;
         }
 
         .label {
-            font-size: 10px;
+            position: absolute;
+            font-size: 9px;
             font-weight: bold;
-            width: 20px;
+            color: #000;
+            width: 15px;
             text-align: center;
-            position: absolute;
         }
-        .l-5 { left: 34px; } /* Fixed 0.5mm from strand start */
-        .l-3 { right: 34px; }
+        .l-left { left: -18px; } /* ~0.5mm from edge */
+        .l-right { right: -18px; }
 
-        /* DNA Bars */
-        .bar-area {
-            position: absolute;
-            left: 57px;
-            right: 57px;
+        .dna-track {
+            flex-grow: 1;
             height: 4px;
+            position: relative;
+            background: transparent;
         }
 
-        .dna {
+        .bar {
             height: 4px;
             position: absolute;
+            border-radius: 1px;
             transition: width 4s linear, left 4s linear, right 4s linear;
         }
 
-        .parent { background-color: #000; width: 100%; }
-        .daughter { background-color: #007AFF; width: 0%; }
-        .rna { 
-            background-color: #FF0000; 
+        .p-bar { background: var(--parent); width: 100%; }
+        .d-bar { background: var(--daughter); width: 0%; }
+        .r-bar { 
+            background: var(--primer); 
             width: 10%; 
             height: 4px; 
-            position: absolute; 
-            opacity: 0;
-            transition: opacity 1.5s ease-in-out;
+            opacity: 0; 
+            transition: opacity 2s ease-in-out; 
+            z-index: 3;
         }
 
         /* Controls */
-        .ctrl { padding: 5px 0; text-align: center; }
-        .slider-title { font-size: 12px; font-weight: bold; margin-bottom: 4px; }
-        .slider-wrap { width: 50%; margin: 0 auto; }
+        .controls { padding: 10px 0; text-align: center; }
+        .s-title { font-size: 11px; font-weight: bold; margin-bottom: 5px; }
         
+        .slider-box { width: 50%; margin: 0 auto; position: relative; }
         input[type=range] {
             -webkit-appearance: none;
             width: 100%;
             background: transparent;
         }
         input[type=range]::-webkit-slider-runnable-track {
-            height: 4px;
-            background: #e0e0e0;
+            height: 3px;
+            background: #d3d3d3;
             border-radius: 2px;
         }
         input[type=range]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            height: 16px; width: 16px;
-            border-radius: 50%; background: #888;
-            margin-top: -6px;
+            height: 14px; width: 14px;
+            border-radius: 50%;
+            background: #666;
+            margin-top: -5.5px;
         }
 
-        .ticks { display: flex; justify-content: space-between; font-size: 10px; color: #999; margin-top: 4px; }
+        .ticks {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+            font-size: 10px;
+            color: #999;
+        }
 
         footer {
             margin-top: auto;
-            margin-bottom: 2cm; 
+            padding-bottom: 2cm;
             text-align: center;
-            font-size: 10px;
-            color: #bbb;
+            font-size: 9px;
+            color: #ccc;
         }
     </style>
 </head>
@@ -143,12 +161,12 @@
 <div id="viewport">
     <div class="guide g-left"></div>
     <div class="guide g-right"></div>
-    <div id="stage"></div>
+    <div id="canvas"></div>
 </div>
 
-<div class="ctrl">
-    <div class="slider-title">Number of rounds of division</div>
-    <div class="slider-wrap">
+<div class="controls">
+    <div class="s-title">Number of rounds of division</div>
+    <div class="slider-box">
         <input type="range" id="roundSlider" min="0" max="3" value="0" step="1">
         <div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span></div>
     </div>
@@ -157,102 +175,126 @@
 <footer>All rights reserved</footer>
 
 <script>
-    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('canvas');
     const slider = document.getElementById('roundSlider');
 
-    // Synthesis configurations
-    const PRIMER_WIDTH = 10; // %
-    const EROSION = 10; // % lost per round at 5'
+    function createStrand(type, lLabel, rLabel, width, offset, animate = false) {
+        const row = document.createElement('div');
+        row.className = 'strand-row';
+        
+        const L = document.createElement('div');
+        L.className = 'label l-left';
+        L.innerText = lLabel;
 
-    function createMolecule(topType, topW, topLeft, botType, botW, botLeft, isNew) {
-        const mol = document.createElement('div');
-        mol.className = 'molecule';
+        const track = document.createElement('div');
+        track.className = 'dna-track';
 
-        mol.innerHTML = `
-            <div class="strand-row">
-                <div class="label l-5">5'</div>
-                <div class="bar-area">
-                    <div class="rna" id="rna-t" style="left: ${topLeft}%"></div>
-                    <div class="dna ${topType}" style="width: ${isNew ? 0 : topW}%; left: ${topLeft}%"></div>
-                </div>
-                <div class="label l-3">3'</div>
-            </div>
-            <div class="strand-row">
-                <div class="label l-3">3'</div>
-                <div class="bar-area">
-                    <div class="rna" id="rna-b" style="right: ${100-(botLeft+botW)}%"></div>
-                    <div class="dna ${botType}" style="width: ${isNew ? 0 : botW}%; right: ${100-(botLeft+botW)}%"></div>
-                </div>
-                <div class="label l-5">5'</div>
-            </div>
-        `;
+        const R = document.createElement('div');
+        R.className = 'label l-right';
+        R.innerText = rLabel;
 
-        if (isNew) {
-            const rnaT = mol.querySelector('#rna-t');
-            const rnaB = mol.querySelector('#rna-b');
-            const dnaT = mol.querySelectorAll('.dna')[0];
-            const dnaB = mol.querySelectorAll('.dna')[1];
+        const dna = document.createElement('div');
+        dna.className = `bar ${type === 'p' ? 'p-bar' : 'd-bar'}`;
 
-            // Animation sequence
-            setTimeout(() => {
-                rnaT.style.opacity = 1;
-                rnaB.style.opacity = 1;
-                
+        const primer = document.createElement('div');
+        primer.className = 'r-bar';
+
+        track.appendChild(dna);
+        track.appendChild(primer);
+        row.appendChild(L);
+        row.appendChild(track);
+        row.appendChild(R);
+
+        if (type === 'p') {
+            dna.style.width = '100%';
+        } else if (animate) {
+            // Synthesis Logic 5' to 3'
+            const is5Left = (lLabel === "5'");
+            if (is5Left) {
+                // Growth Left to Right
+                primer.style.left = offset + '%';
+                dna.style.left = (offset + 10) + '%';
                 setTimeout(() => {
-                    // DNA starts from RNA and grows
-                    dnaT.style.width = topW + '%';
-                    dnaB.style.width = botW + '%';
-
+                    primer.style.opacity = '1';
                     setTimeout(() => {
-                        rnaT.style.opacity = 0;
-                        rnaB.style.opacity = 0;
-                    }, 4500); // Disappear after synthesis
-                }, 1500); // Wait for RNA to fade in
-            }, 100);
+                        dna.style.width = (width - 10) + '%';
+                        setTimeout(() => primer.style.opacity = '0', 4000);
+                    }, 2000);
+                }, 100);
+            } else {
+                // Growth Right to Left (5' is on the right)
+                primer.style.right = (100 - (offset + width)) + '%';
+                dna.style.right = (100 - (offset + width - 10)) + '%';
+                setTimeout(() => {
+                    primer.style.opacity = '1';
+                    setTimeout(() => {
+                        dna.style.width = (width - 10) + '%';
+                        setTimeout(() => primer.style.opacity = '0', 4000);
+                    }, 2000);
+                }, 100);
+            }
+        } else {
+            // Static already-synthesized strands
+            dna.style.width = (width - 10) + '%';
+            if (lLabel === "5'") dna.style.left = (offset + 10) + '%';
+            else dna.style.right = (100 - (offset + width - 10)) + '%';
         }
 
-        return mol;
+        return row;
     }
 
-    function update() {
-        const val = parseInt(slider.value);
-        stage.innerHTML = '';
+    function render() {
+        const round = parseInt(slider.value);
+        canvas.innerHTML = '';
 
         // ROUND 0
         const r0 = document.createElement('div');
-        r0.className = 'round-box';
-        r0.appendChild(createMolecule('parent', 100, 0, 'parent', 100, 0, false));
-        stage.appendChild(r0);
+        r0.className = 'round-container';
+        r0.appendChild(createStrand('p', "5'", "3'", 100, 0));
+        r0.appendChild(createStrand('p', "3'", "5'", 100, 0));
+        canvas.appendChild(r0);
 
-        if (val >= 1) {
+        // ROUND 1
+        if (round >= 1) {
             const r1 = document.createElement('div');
-            r1.className = 'round-box';
-            // Semi-conservative: 2 molecules
-            // 5' end of NEW strand is eroded.
-            r1.appendChild(createMolecule('parent', 100, 0, 'daughter', 90, 0, val==1)); 
-            r1.appendChild(createMolecule('daughter', 90, 10, 'parent', 100, 0, val==1));
-            stage.appendChild(r1);
+            r1.className = 'round-container';
+            // Molecule A (Parent Top)
+            r1.appendChild(createStrand('p', "5'", "3'", 100, 0));
+            r1.appendChild(createStrand('d', "3'", "5'", 100, 0, round === 1));
+            // Molecule B (Parent Bottom)
+            r1.appendChild(createStrand('d', "5'", "3'", 100, 0, round === 1));
+            r1.appendChild(createStrand('p', "3'", "5'", 100, 0));
+            canvas.appendChild(r1);
         }
 
-        if (val >= 2) {
+        // ROUND 2
+        if (round >= 2) {
             const r2 = document.createElement('div');
-            r2.className = 'round-box';
-            // Showing 2 representative molecules from previous daughter templates
-            r2.appendChild(createMolecule('daughter', 90, 10, 'daughter', 80, 10, val==2));
-            r2.appendChild(createMolecule('daughter', 80, 10, 'daughter', 90, 0, val==2));
-            stage.appendChild(r2);
+            r2.className = 'round-container';
+            // Semi-conservative: Template was shortened in R1
+            // 5' end of DAUGHTER strands always lack 10% (the primer site)
+            r2.appendChild(createStrand('d', "5'", "3'", 90, 10)); // Previous R1 strand
+            r2.appendChild(createStrand('d', "3'", "5'", 90, 10, round === 2)); // Double shortened
+            
+            r2.appendChild(createStrand('d', "5'", "3'", 90, 0, round === 2));
+            r2.appendChild(createStrand('d', "3'", "5'", 90, 0));
+            canvas.appendChild(r2);
         }
 
-        if (val >= 3) {
+        // ROUND 3
+        if (round >= 3) {
             const r3 = document.createElement('div');
-            r3.className = 'round-box';
-            r3.appendChild(createMolecule('daughter', 80, 20, 'daughter', 70, 20, val==3));
-            stage.appendChild(r3);
+            r3.className = 'round-container';
+            // Drastic erosion
+            r3.appendChild(createStrand('d', "5'", "3'", 80, 20)); 
+            r3.appendChild(createStrand('d', "3'", "5'", 80, 20, round === 3));
+            canvas.appendChild(r3);
         }
     }
 
-    slider.addEventListener('input', update);
-    window.onload = update;
+    slider.addEventListener('input', render);
+    window.onload = render;
 </script>
+
 </body>
 </html>
