@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>9744 DNA End-Replication</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --text: #000000;
+            --parent: #333333;
+            --new: #007AFF;
+            --primer: #FF3B30;
+            --guide: #cccccc;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 10px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        h1 { font-size: 16px; margin: 0; letter-spacing: 0.5px; }
+        p { font-size: 11px; margin: 4px 0; color: #666; }
+
+        .simulation-container {
+            flex-grow: 1;
+            position: relative;
+            border: 1px solid #eee;
+            margin: 5px 0;
+            background: #fafafa;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 0 10%;
+        }
+
+        /* Vertical Reference Guides */
+        .guide {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            border-left: 1px dashed var(--guide);
+            z-index: 1;
+        }
+        .guide-left { left: 10%; }
+        .guide-right { right: 10%; }
+
+        .molecule-group {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: all 0.5s ease;
+        }
+
+        .strand-container {
+            display: flex;
+            align-items: center;
+            height: 12px;
+            font-size: 9px;
+            font-weight: bold;
+        }
+
+        .strand {
+            height: 6px;
+            border-radius: 2px;
+            position: relative;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .label { padding: 0 4px; min-width: 15px; }
+
+        .controls {
+            padding: 10px 0;
+            background: white;
+        }
+
+        input[type=range] {
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            font-size: 10px;
+            margin-bottom: 5px;
+        }
+
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        #explanation {
+            font-size: 12px;
+            height: 60px;
+            border-top: 1px solid #eee;
+            padding-top: 8px;
+            line-height: 1.4;
+        }
+
+        .highlight { color: var(--new); font-weight: bold; }
+        .warning { color: var(--primer); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Telomere Erosion Simulation</h1>
+    <p>Spatial references (dashed lines) represent the chromosome ends.</p>
+</header>
+
+<div class="legend">
+    <div class="legend-item"><div class="dot" style="background:var(--parent)"></div> Template</div>
+    <div class="legend-item"><div class="dot" style="background:var(--new)"></div> New DNA</div>
+    <div class="legend-item"><div class="dot" style="background:var(--primer)"></div> RNA Primer (Removed)</div>
+</div>
+
+<div class="simulation-container" id="stage">
+    <div class="guide guide-left"></div>
+    <div class="guide guide-right"></div>
+    <div id="canvas"></div>
+</div>
+
+<div class="controls">
+    <input type="range" id="roundSlider" min="0" max="3" value="0" step="1">
+    <div id="explanation"></div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const slider = document.getElementById('roundSlider');
+    const explanation = document.getElementById('explanation');
+
+    const data = [
+        {
+            text: "<b>Round 0: Parent Molecule.</b> Double-stranded DNA is intact. Telomeric sequences are at full length within the dashed boundaries.",
+            strands: [
+                { type: 'parent', width: 100, offset: 0, l: "5'", r: "3'" },
+                { type: 'parent', width: 100, offset: 0, l: "3'", r: "5'" }
+            ]
+        },
+        {
+            text: "<b>Round 1: The Gap.</b> RNA primers at the 5' ends are removed. <span class='warning'>DNA Polymerase</span> cannot fill the gap because no 3'-OH is available at the terminus.",
+            strands: [
+                { type: 'parent', width: 100, offset: 0, l: "5'", r: "3'" },
+                { type: 'new', width: 85, offset: 15, l: "5'", r: "3'", gap: true },
+                { type: 'new', width: 85, offset: 0, l: "3'", r: "5'", gap: true },
+                { type: 'parent', width: 100, offset: 0, l: "3'", r: "5'" }
+            ]
+        },
+        {
+            text: "<b>Round 2: Shortening.</b> During the next replication, the shortened strand acts as a template. The resulting daughter molecule is <span class='highlight'>permanently shorter</span>.",
+            strands: [
+                { type: 'parent', width: 100, offset: 0, l: "5'", r: "3'" },
+                { type: 'new', width: 85, offset: 15, l: "5'", r: "3'" },
+                { type: 'new', width: 85, offset: 15, l: "3'", r: "5'" },
+                { type: 'new', width: 70, offset: 15, l: "5'", r: "3'" }
+            ]
+        },
+        {
+            text: "<b>Round 3: Progressive Erosion.</b> Linear chromosomes shorten with every cycle. This limits the <span class='highlight'>Hayflick Limit</span> of somatic cells.",
+            strands: [
+                { type: 'new', width: 85, offset: 15, l: "5'", r: "3'" },
+                { type: 'new', width: 70, offset: 15, l: "3'", r: "5'" },
+                { type: 'new', width: 70, offset: 30, l: "5'", r: "3'" },
+                { type: 'new', width: 55, offset: 30, l: "3'", r: "5'" }
+            ]
+        }
+    ];
+
+    function render(round) {
+        const step = data[round];
+        explanation.innerHTML = step.text;
+        canvas.innerHTML = '';
+
+        const group = document.createElement('div');
+        group.className = 'molecule-group';
+
+        step.strands.forEach((s, index) => {
+            const container = document.createElement('div');
+            container.className = 'strand-container';
+            
+            // Add spacing between double helices
+            if (index % 2 === 0 && index !== 0) container.style.marginTop = "15px";
+
+            const lLabel = document.createElement('div');
+            lLabel.className = 'label';
+            lLabel.innerText = s.l;
+
+            const dna = document.createElement('div');
+            dna.className = 'strand';
+            dna.style.backgroundColor = s.type === 'parent' ? 'var(--parent)' : 'var(--new)';
+            dna.style.width = s.width + '%';
+            dna.style.marginLeft = s.offset + '%';
+
+            // Visualizing the RNA Primer Gap for Round 1
+            if (s.gap && round === 1) {
+                dna.style.borderLeft = "4px solid var(--primer)";
+            }
+
+            const rLabel = document.createElement('div');
+            rLabel.className = 'label';
+            rLabel.innerText = s.r;
+
+            container.appendChild(lLabel);
+            container.appendChild(dna);
+            container.appendChild(rLabel);
+            group.appendChild(container);
+        });
+
+        canvas.appendChild(group);
+    }
+
+    slider.addEventListener('input', (e) => render(e.target.value));
+    
+    // Initial Load
+    render(0);
+</script>
+
+</body>
+</html>
