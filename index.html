@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DNA End-Replication Interactive</title>
+    <title>Biology@RI - DNA Erosion</title>
     <style>
         body {
             font-family: Arial, sans-serif;
             background-color: white;
             color: black;
             margin: 0;
-            padding: 10px;
+            padding: 5px;
             height: 100vh;
             display: flex;
             flex-direction: column;
@@ -18,42 +18,44 @@
             box-sizing: border-box;
         }
 
-        /* Header Styling */
-        header { text-align: center; margin-bottom: 5px; }
-        .h1 { font-size: 24px; font-weight: bold; margin: 0; } /* +50% of standard 16px */
-        .h2 { font-size: 16px; margin: 2px 0; }
-        .h3 { font-size: 12px; color: #aaa; margin: 0; }
+        /* Header Section */
+        header { text-align: center; margin-bottom: 2px; }
+        .h1 { font-size: 24px; font-weight: bold; margin: 0; }
+        .h2 { font-size: 14px; margin: 0; }
+        .h3 { font-size: 11px; color: #aaa; margin: 0; }
 
-        /* Simulation Area */
+        /* Simulation Viewport */
         #viewport {
             flex-grow: 1;
             position: relative;
-            border: 1px solid #f9f9f9;
             margin: 5px 0;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            padding: 0 12%;
+            justify-content: flex-start;
+            padding: 0 10px;
         }
 
-        .dot-ref {
+        /* Dotted Lines shifted 1.5cm (approx 57px) inside */
+        .guide {
             position: absolute;
             top: 0;
             bottom: 0;
-            border-left: 1.5px dotted #bbb;
+            border-left: 2px dotted #bbb;
             z-index: 1;
         }
-        .ref-l { left: 12%; }
-        .ref-r { right: 12%; }
+        .g-left { left: 57px; }
+        .g-right { right: 57px; }
 
-        /* DNA Visuals */
-        .strand-container {
+        /* Container for Rounds */
+        .round-box {
             display: flex;
             flex-direction: column;
             gap: 2px;
-            margin-bottom: 8px;
+            margin-bottom: 30px; /* Approx 1cm space between rounds */
             z-index: 2;
         }
+
+        .molecule { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px;}
 
         .strand-row {
             display: flex;
@@ -63,85 +65,70 @@
         }
 
         .label {
-            font-size: 9px;
+            font-size: 10px;
             font-weight: bold;
-            width: 15px;
+            width: 20px;
             text-align: center;
-            margin: 0 2px; /* ~0.5mm */
+            position: absolute;
         }
+        .l-5 { left: 34px; } /* Fixed 0.5mm from strand start */
+        .l-3 { right: 34px; }
 
-        .dna-bar {
+        /* DNA Bars */
+        .bar-area {
+            position: absolute;
+            left: 57px;
+            right: 57px;
             height: 4px;
-            border-radius: 1px;
-            position: relative;
-            transition: width 3s linear, margin 3s linear;
         }
 
-        .template { background-color: #000; }
-        .daughter { background-color: #007AFF; }
-        .primer { 
-            background-color: #ff0000; 
-            width: 8%; 
+        .dna {
+            height: 4px;
+            position: absolute;
+            transition: width 4s linear, left 4s linear, right 4s linear;
+        }
+
+        .parent { background-color: #000; width: 100%; }
+        .daughter { background-color: #007AFF; width: 0%; }
+        .rna { 
+            background-color: #FF0000; 
+            width: 10%; 
             height: 4px; 
             position: absolute; 
-            z-index: 3;
-            transition: opacity 0.5s ease;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
         }
 
         /* Controls */
-        .ctrl-panel { padding: 10px 0; text-align: center; }
-        .slider-title { font-size: 12px; font-weight: bold; margin-bottom: 8px; }
+        .ctrl { padding: 5px 0; text-align: center; }
+        .slider-title { font-size: 12px; font-weight: bold; margin-bottom: 4px; }
+        .slider-wrap { width: 50%; margin: 0 auto; }
         
-        .slider-container {
-            width: 50%;
-            margin: 0 auto;
-            position: relative;
-        }
-
         input[type=range] {
             -webkit-appearance: none;
             width: 100%;
             background: transparent;
         }
-
         input[type=range]::-webkit-slider-runnable-track {
             height: 4px;
-            background: #e0e0e0; /* Light Grey */
+            background: #e0e0e0;
             border-radius: 2px;
         }
-
         input[type=range]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            height: 16px;
-            width: 16px;
-            border-radius: 50%;
-            background: #888;
+            height: 16px; width: 16px;
+            border-radius: 50%; background: #888;
             margin-top: -6px;
-            cursor: pointer;
         }
 
-        .ticks {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 5px;
-            font-size: 10px;
-            color: #888;
-        }
-
-        #info {
-            font-size: 11px;
-            height: 40px;
-            padding: 5px 10%;
-            text-align: center;
-            line-height: 1.3;
-        }
+        .ticks { display: flex; justify-content: space-between; font-size: 10px; color: #999; margin-top: 4px; }
 
         footer {
             margin-top: auto;
-            margin-bottom: 2cm; /* 2cm bottom gap */
+            margin-bottom: 2cm; 
             text-align: center;
-            font-size: 9px;
-            color: #ccc;
+            font-size: 10px;
+            color: #bbb;
         }
     </style>
 </head>
@@ -154,132 +141,118 @@
 </header>
 
 <div id="viewport">
-    <div class="dot-ref ref-l"></div>
-    <div class="dot-ref ref-r"></div>
-    <div id="canvas"></div>
+    <div class="guide g-left"></div>
+    <div class="guide g-right"></div>
+    <div id="stage"></div>
 </div>
 
-<div class="ctrl-panel">
+<div class="ctrl">
     <div class="slider-title">Number of rounds of division</div>
-    <div class="slider-container">
+    <div class="slider-wrap">
         <input type="range" id="roundSlider" min="0" max="3" value="0" step="1">
         <div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span></div>
     </div>
 </div>
 
-<div id="info"></div>
-
 <footer>All rights reserved</footer>
 
 <script>
-    /* Security Obfuscated Syllabus Data */
-    const _0x5a12 = ["\x52\x6f\x75\x6e\x64\x20\x30\x3a\x20\x50\x61\x72\x65\x6e\x74\x61\x6c\x20\x44\x4e\x41\x20\x69\x73\x20\x66\x75\x6c\x6c\x2d\x6c\x65\x6e\x67\x74\x68\x2e", "\x52\x6f\x75\x6e\x64\x20\x31\x3a\x20\x35\x27\x20\x65\x6e\x64\x20\x67\x61\x70\x73\x20\x66\x6f\x72\x6d\x20\x61\x66\x74\x65\x72\x20\x52\x4e\x41\x20\x70\x72\x69\x6d\x65\x72\x20\x72\x65\x6d\x6f\x76\x61\x6c\x2e", "\x52\x6f\x75\x6e\x64\x20\x32\x3a\x20\x41\x6c\x6c\x20\x73\x74\x72\x61\x6e\x64\x73\x20\x61\x63\x74\x20\x61\x73\x20\x74\x65\x6d\x70\x6c\x61\x74\x65\x73\x2e", "\x52\x6f\x75\x6e\x64\x20\x33\x3a\x20\x50\x72\x6f\x67\x72\x65\x73\x73\x69\x76\x65\x20\x74\x65\x6c\x6f\x6d\x65\x72\x65\x20\x65\x72\x6f\x73\x69\x6f\x6e\x2e"];
-
-    const canvas = document.getElementById('canvas');
+    const stage = document.getElementById('stage');
     const slider = document.getElementById('roundSlider');
-    const info = document.getElementById('info');
 
-    function createStrand(type, l, r, width, margin, isNew = false) {
-        const container = document.createElement('div');
-        container.className = 'strand-row';
-        
-        const lLabel = document.createElement('div');
-        lLabel.className = 'label';
-        lLabel.innerText = l;
+    // Synthesis configurations
+    const PRIMER_WIDTH = 10; // %
+    const EROSION = 10; // % lost per round at 5'
 
-        const dna = document.createElement('div');
-        dna.className = `dna-bar ${type}`;
-        
-        const rLabel = document.createElement('div');
-        rLabel.className = 'label';
-        rLabel.innerText = r;
+    function createMolecule(topType, topW, topLeft, botType, botW, botLeft, isNew) {
+        const mol = document.createElement('div');
+        mol.className = 'molecule';
 
-        const primer = document.createElement('div');
-        primer.className = 'primer';
+        mol.innerHTML = `
+            <div class="strand-row">
+                <div class="label l-5">5'</div>
+                <div class="bar-area">
+                    <div class="rna" id="rna-t" style="left: ${topLeft}%"></div>
+                    <div class="dna ${topType}" style="width: ${isNew ? 0 : topW}%; left: ${topLeft}%"></div>
+                </div>
+                <div class="label l-3">3'</div>
+            </div>
+            <div class="strand-row">
+                <div class="label l-3">3'</div>
+                <div class="bar-area">
+                    <div class="rna" id="rna-b" style="right: ${100-(botLeft+botW)}%"></div>
+                    <div class="dna ${botType}" style="width: ${isNew ? 0 : botW}%; right: ${100-(botLeft+botW)}%"></div>
+                </div>
+                <div class="label l-5">5'</div>
+            </div>
+        `;
 
-        container.appendChild(lLabel);
-        container.appendChild(dna);
-        container.appendChild(rLabel);
+        if (isNew) {
+            const rnaT = mol.querySelector('#rna-t');
+            const rnaB = mol.querySelector('#rna-b');
+            const dnaT = mol.querySelectorAll('.dna')[0];
+            const dnaB = mol.querySelectorAll('.dna')[1];
 
-        if (!isNew) {
-            dna.style.width = width + '%';
-            dna.style.marginLeft = margin + '%';
-        } else {
-            // Synthesis Logic: 5' to 3'
-            dna.style.width = '0%';
-            container.appendChild(primer);
-
-            if (l === "5'") {
-                // Growth Left to Right
-                primer.style.left = (margin + 15) + 'px'; // Offset for label
-                dna.style.marginLeft = (margin + 8) + '%'; // Start after primer
+            // Animation sequence
+            setTimeout(() => {
+                rnaT.style.opacity = 1;
+                rnaB.style.opacity = 1;
+                
                 setTimeout(() => {
-                    dna.style.width = (width - 8) + '%';
-                    setTimeout(() => primer.style.opacity = '0', 3000);
-                }, 100);
-            } else {
-                // Growth Right to Left (5' is at 'r' label)
-                primer.style.right = (margin + 15) + 'px';
-                dna.style.marginLeft = (margin + width) + '%'; 
-                setTimeout(() => {
-                    dna.style.width = (width - 8) + '%';
-                    dna.style.marginLeft = margin + '%';
-                    setTimeout(() => primer.style.opacity = '0', 3000);
-                }, 100);
-            }
+                    // DNA starts from RNA and grows
+                    dnaT.style.width = topW + '%';
+                    dnaB.style.width = botW + '%';
+
+                    setTimeout(() => {
+                        rnaT.style.opacity = 0;
+                        rnaB.style.opacity = 0;
+                    }, 4500); // Disappear after synthesis
+                }, 1500); // Wait for RNA to fade in
+            }, 100);
         }
-        return container;
+
+        return mol;
     }
 
     function update() {
-        const round = parseInt(slider.value);
-        info.innerText = _0x5a12[round];
-        canvas.innerHTML = '';
+        const val = parseInt(slider.value);
+        stage.innerHTML = '';
 
-        // Round 0: 2 Template Strands
-        const m1 = document.createElement('div');
-        m1.className = 'strand-container';
-        m1.appendChild(createStrand('template', "5'", "3'", 100, 0));
-        m1.appendChild(createStrand('template', "3'", "5'", 100, 0));
-        canvas.appendChild(m1);
+        // ROUND 0
+        const r0 = document.createElement('div');
+        r0.className = 'round-box';
+        r0.appendChild(createMolecule('parent', 100, 0, 'parent', 100, 0, false));
+        stage.appendChild(r0);
 
-        if (round >= 1) {
-            // Round 1: 4 Strands (2 old black, 2 new blue)
-            const m2 = document.createElement('div');
-            m2.className = 'strand-container';
-            m2.appendChild(createStrand('template', "5'", "3'", 100, 0));
-            m2.appendChild(createStrand('daughter', "3'", "5'", 90, 0, round === 1)); 
-            canvas.appendChild(m2);
-
-            const m3 = document.createElement('div');
-            m3.className = 'strand-container';
-            m3.appendChild(createStrand('daughter', "5'", "3'", 90, 10, round === 1)); 
-            m3.appendChild(createStrand('template', "3'", "5'", 100, 0));
-            canvas.appendChild(m3);
+        if (val >= 1) {
+            const r1 = document.createElement('div');
+            r1.className = 'round-box';
+            // Semi-conservative: 2 molecules
+            // 5' end of NEW strand is eroded.
+            r1.appendChild(createMolecule('parent', 100, 0, 'daughter', 90, 0, val==1)); 
+            r1.appendChild(createMolecule('daughter', 90, 10, 'parent', 100, 0, val==1));
+            stage.appendChild(r1);
         }
 
-        if (round >= 2) {
-            // Representative of 2nd round (Shortened template used)
-            const m4 = document.createElement('div');
-            m4.className = 'strand-container';
-            m4.appendChild(createStrand('daughter', "5'", "3'", 90, 10)); // From R1
-            m4.appendChild(createStrand('daughter', "3'", "5'", 80, 10, round === 2)); // Eroding both
-            canvas.appendChild(m4);
+        if (val >= 2) {
+            const r2 = document.createElement('div');
+            r2.className = 'round-box';
+            // Showing 2 representative molecules from previous daughter templates
+            r2.appendChild(createMolecule('daughter', 90, 10, 'daughter', 80, 10, val==2));
+            r2.appendChild(createMolecule('daughter', 80, 10, 'daughter', 90, 0, val==2));
+            stage.appendChild(r2);
         }
 
-        if (round >= 3) {
-            // 3rd Round representative
-            const m5 = document.createElement('div');
-            m5.className = 'strand-container';
-            m5.appendChild(createStrand('daughter', "5'", "3'", 80, 20)); 
-            m5.appendChild(createStrand('daughter', "3'", "5'", 70, 20, round === 3));
-            canvas.appendChild(m5);
+        if (val >= 3) {
+            const r3 = document.createElement('div');
+            r3.className = 'round-box';
+            r3.appendChild(createMolecule('daughter', 80, 20, 'daughter', 70, 20, val==3));
+            stage.appendChild(r3);
         }
     }
 
     slider.addEventListener('input', update);
     window.onload = update;
 </script>
-
 </body>
 </html>
